@@ -138,7 +138,7 @@ async function login(){
   let a;
   try { a = await Pi.authenticate(["username", "payments"], inc); }
   catch(e1){
-    err("A1: " + (e1 && e1.message ? e1.message : JSON.stringify(e1)) + " | sandbox=" + SANDBOX + " | " + location.origin);
+  err("A1: " + (e1 && e1.message ? e1.message : JSON.stringify(e1)) + " | sandbox=" + SANDBOX + " | " + location.origin + " | framed=" + (window.self !== window.top) + " | parent=" + (location.ancestorOrigins ? Array.from(location.ancestorOrigins).join(",") : "n/a"));
     try { a = await Pi.authenticate(["username"], inc); }
     catch(e2){ return err($("lerr").textContent + " || A2: " + ((e2 && e2.message) || JSON.stringify(e2))); }
   }
