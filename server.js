@@ -28,16 +28,18 @@ app.set("trust proxy", 1);
 app.use(helmet({
   frameguard: false,
   crossOriginEmbedderPolicy: false,
+  crossOriginOpenerPolicy: false,
+  crossOriginResourcePolicy: false,
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'", "https://sdk.minepi.com", "https://cdnjs.cloudflare.com"],
+      scriptSrc: ["'self'", "'unsafe-inline'", "https://*.minepi.com", "https://cdnjs.cloudflare.com"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       fontSrc: ["https://fonts.gstatic.com"],
-      imgSrc: ["'self'", "data:", "https://res.cloudinary.com"],
-      connectSrc: ["'self'", "https://api.minepi.com", "https://api.cloudinary.com"],
-      frameSrc: ["https://sdk.minepi.com", "https://sandbox.minepi.com"],
-      frameAncestors: ["'self'", "https://sandbox.minepi.com", "https://app-cdn.minepi.com", "https://minepi.com"],
+      imgSrc: ["'self'", "data:", "https:"],
+      connectSrc: ["'self'", "https://*.minepi.com", "https://api.cloudinary.com"],
+      frameSrc: ["https://*.minepi.com"],
+      frameAncestors: ["'self'", "https://*.minepi.com", "https://minepi.com"],
     },
   },
 }));
