@@ -47,6 +47,7 @@ small{opacity:.55;text-align:center;font-size:11px;line-height:1.5}
   <div class="logo" style="font-size:30px">GCV</div>
   <p data-t="sub"></p>
   <button class="btn gd" id="loginBtn" data-t="login"></button>
+  <p id="lerr" style="color:#ff4d79;font-size:13px;word-break:break-word"></p>
 </div></div>
 <main>
   <header><div class="logo">GCV</div><button class="chip" id="lang">AR / EN</button></header>
@@ -128,16 +129,27 @@ function buy(){
   });
 }
 async function login(){
-  if (!window.Pi) return say("pi");
-  Pi.init({version: "2.0", sandbox: SANDBOX});
-  const a = await Pi.authenticate(["username", "payments"], async p => {
-    try { await api("/pay/complete", {paymentId: p.identifier}); } catch(e){}
-  });
+  const err = m => { $("lerr").textContent = m; };
+  const wait = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error("timeout - open the app from Pi Browser / Sandbox link")), ms))]);
+  err("");
+  if (!window.Pi) return err(T[L].pi);
+  try { Pi.init({version: "2.0", sandbox: SANDBOX}); } catch(e){ return err("init: " + (e.message || e)); }
+  let pend = null;
+  const inc = p => { pend = p; };
+  let a;
+  try { a = await wait(Pi.authenticate(["username", "payments"], inc), 30000); }
+  catch(e){
+    if (e && /timeout/.test(e.message)) return err(e.message);
+    try { a = await wait(Pi.authenticate(["username"], inc), 30000); }
+    catch(e2){ return err("auth: " + ((e2 && e2.message) || e2)); }
+  }
   tok = a.accessToken; $("login").remove();
-  render(await api("/state")); loadLB();
+  if (pend){ try { await api("/pay/complete", {paymentId: pend.identifier}); } catch(e){} }
+  try { render(await api("/state")); } catch(e){ say("err"); }
+  loadLB();
   setInterval(async () => { try { const d = await (await fetch("/api/index")).json(); render({...d, me: null}); } catch(e){} }, 15000);
 }
-$("loginBtn").onclick = () => login().catch(() => say("err"));
+$("loginBtn").onclick = () => login().catch(e => { $("lerr").textContent = String((e && e.message) || e); });
 $("vu").onclick = () => vote("up"); $("vd").onclick = () => vote("down");
 $("watch").onclick = watchAd; $("buy").onclick = buy;
 $("lang").onclick = () => { L = L === "ar" ? "en" : "ar"; localStorage.setItem("l", L); tr(); };
