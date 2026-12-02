@@ -130,18 +130,17 @@ function buy(){
 }
 async function login(){
   const err = m => { $("lerr").textContent = m; };
-  const wait = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error("timeout - open the app from Pi Browser / Sandbox link")), ms))]);
   err("");
-  if (!window.Pi) return err(T[L].pi);
-  try { Pi.init({version: "2.0", sandbox: SANDBOX}); } catch(e){ return err("init: " + (e.message || e)); }
+  if (!window.Pi) return err("Pi SDK not loaded. Open in Pi Browser. UA: " + navigator.userAgent.slice(0,80));
+  try { Pi.init({version: "2.0", sandbox: SANDBOX}); } catch(e){ return err("init: " + (e.message || JSON.stringify(e))); }
   let pend = null;
   const inc = p => { pend = p; };
   let a;
-  try { a = await wait(Pi.authenticate(["username", "payments"], inc), 30000); }
-  catch(e){
-    if (e && /timeout/.test(e.message)) return err(e.message);
-    try { a = await wait(Pi.authenticate(["username"], inc), 30000); }
-    catch(e2){ return err("auth: " + ((e2 && e2.message) || e2)); }
+  try { a = await Pi.authenticate(["username", "payments"], inc); }
+  catch(e1){
+    err("A1: " + (e1 && e1.message ? e1.message : JSON.stringify(e1)) + " | sandbox=" + SANDBOX + " | " + location.origin);
+    try { a = await Pi.authenticate(["username"], inc); }
+    catch(e2){ return err($("lerr").textContent + " || A2: " + ((e2 && e2.message) || JSON.stringify(e2))); }
   }
   tok = a.accessToken; $("login").remove();
   if (pend){ try { await api("/pay/complete", {paymentId: pend.identifier}); } catch(e){} }
