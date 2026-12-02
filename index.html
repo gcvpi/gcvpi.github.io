@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GCV</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;800&family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://sdk.minepi.com/pi-sdk.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{--gold:#f5c451;--vio:#8b5cf6;--up:#22e6a8;--dn:#ff4d79;--bg:#05030d;--tx:#f4f1ff}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:radial-gradient(120% 80% at 50% 0%,#1a0f3d,var(--bg));color:var(--tx);font-family:"Cairo","Orbitron",sans-serif;overflow-x:hidden;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+#bg{position:fixed;inset:0;z-index:0}
+main{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:18px;display:flex;flex-direction:column;gap:16px;min-height:100%}
+header{display:flex;justify-content:space-between;align-items:center}
+.logo{font-family:Orbitron;font-weight:800;letter-spacing:.35em;font-size:20px;background:linear-gradient(90deg,var(--gold),#fff,var(--vio));-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 4s linear infinite;background-size:200%}
+@keyframes shine{to{background-position:200%}}
+.glass{background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.02));border:1px solid rgba(245,196,81,.25);border-radius:24px;padding:20px;backdrop-filter:blur(16px);box-shadow:0 20px 60px rgba(139,92,246,.25),inset 0 1px 0 rgba(255,255,255,.15)}
+.chip{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.07);color:var(--tx);border-radius:99px;padding:6px 14px;font:inherit;cursor:pointer}
+.hero{text-align:center;perspective:800px}
+.lbl{opacity:.7;font-size:13px;letter-spacing:.2em;text-transform:uppercase}
+#score{font-family:Orbitron;font-weight:800;font-size:76px;line-height:1.1;color:var(--gold);text-shadow:0 0 40px rgba(245,196,81,.6);transition:transform .3s}
+#score.pop{transform:scale(1.18) rotateX(12deg)}
+.bar{height:10px;border-radius:9px;background:var(--dn);overflow:hidden;margin:14px 0 6px}
+#upbar{height:100%;width:50%;background:linear-gradient(90deg,var(--up),#7cf);transition:width .8s}
+.row{display:flex;justify-content:space-between;font-size:14px;opacity:.85}
+.vb{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn{border:0;border-radius:18px;padding:18px 8px;font:700 17px Cairo;color:#fff;cursor:pointer;transition:transform .2s,box-shadow .2s;position:relative;overflow:hidden}
+.btn:hover{transform:translateY(-3px) scale(1.03)}.btn:active{transform:scale(.96)}.btn:disabled{opacity:.4;cursor:not-allowed}
+.up{background:linear-gradient(135deg,#0fb98a,var(--up));box-shadow:0 10px 30px rgba(34,230,168,.4)}
+.dn{background:linear-gradient(135deg,#d62f5c,var(--dn));box-shadow:0 10px 30px rgba(255,77,121,.4)}
+.gd{background:linear-gradient(135deg,#b8860b,var(--gold));color:#1a1200;box-shadow:0 10px 30px rgba(245,196,81,.35)}
+.stack{display:flex;flex-direction:column;gap:10px}
+.stats{display:flex;justify-content:space-around;text-align:center}.stats b{display:block;font:800 22px Orbitron;color:var(--gold)}
+#msg{text-align:center;min-height:22px;font-size:14px}
+#lb{list-style:none;padding:0;margin-top:10px;display:flex;flex-direction:column;gap:8px}#lb li{display:flex;justify-content:space-between;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.06);font-size:14px}#lb li:first-child{border:1px solid var(--gold);box-shadow:0 0 20px rgba(245,196,81,.3)}
+small{opacity:.55;text-align:center;font-size:11px;line-height:1.5}
+#login{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(5,3,13,.85);backdrop-filter:blur(8px)}
+[dir=rtl] .logo{letter-spacing:.1em}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div id="login"><div class="glass stack" style="text-align:center;max-width:340px">
+  <div class="logo" style="font-size:30px">GCV</div>
+  <p data-t="sub"></p>
+  <button class="btn gd" id="loginBtn" data-t="login"></button>
+</div></div>
+<main>
+  <header><div class="logo">GCV</div><button class="chip" id="lang">AR / EN</button></header>
+  <section class="glass hero">
+    <div class="lbl" data-t="idx"></div>
+    <div id="score">100</div>
+    <div class="bar"><div id="upbar"></div></div>
+    <div class="row"><span><span data-t="bull"></span> <b id="upc">0</b></span><span><span data-t="bear"></span> <b id="dnc">0</b></span></div>
+  </section>
+  <section class="glass stack">
+    <div class="vb"><button class="btn up" id="vu" data-t="vu"></button><button class="btn dn" id="vd" data-t="vd"></button></div>
+    <div id="msg"></div>
+    <div class="stats"><div><b id="fr">–</b><span class="lbl" data-t="free"></span></div><div><b id="cr">0</b><span class="lbl" data-t="cred"></span></div><div><b id="ad">0</b><span class="lbl" data-t="adl"></span></div><div><b id="sk">0</b><span class="lbl" data-t="streak"></span></div></div>
+  </section>
+  <section class="glass stack">
+    <button class="btn gd" id="watch" data-t="watch"></button>
+    <button class="btn gd" id="buy"></button>
+  </section>
+  <section class="glass"><div class="lbl" data-t="top"></div><ol id="lb"></ol></section>
+  <small data-t="note"></small>
+</main>
+<script>
+// Set to false when your app is approved and running on Pi Mainnet
+const SANDBOX = true;
+const T = {
+  en:{streak:"Streak 🔥",top:"Top voters",bonus:"7-day streak! +1 bonus vote",sub:"The community index of Pi’s future.",login:"Connect with Pi",idx:"GCV Index",bull:"Bullish",bear:"Bearish",vu:"BULLISH ▲",vd:"BEARISH ▼",free:"Free today",cred:"Credits",adl:"Ads left",watch:"▶ Watch ad · +1 vote",buy:"Buy {n} votes · {p} π",note:"GCV Index is a community sentiment score. It is not the market price of Pi and gives no financial advice.",ok:"Vote counted!",none:"No votes left. Watch an ad or buy a pack.",err:"Something went wrong.",yes:"Yes",noAd:"No ad available now.",paid:"Votes added!",pi:"Open this app in the Pi Browser."},
+  ar:{streak:"التزام 🔥",top:"أفضل المصوتين",bonus:"سلسلة 7 أيام! +1 صوت مجاني",sub:"مؤشر المجتمع لمستقبل باي.",login:"الدخول عبر باي",idx:"مؤشر GCV",bull:"صاعد",bear:"هابط",vu:"▲ صاعد",vd:"▼ هابط",free:"مجاني اليوم",cred:"الرصيد",adl:"إعلانات متبقية",watch:"▶ شاهد إعلانا · +1 صوت",buy:"اشترِ {n} أصوات · {p} π",note:"مؤشر GCV هو قياس لرأي المجتمع وليس سعر باي في السوق ولا يعد نصيحة مالية.",ok:"تم احتساب صوتك!",none:"لا توجد أصوات. شاهد إعلانا أو اشترِ حزمة.",err:"حدث خطأ ما.",noAd:"لا يوجد إعلان متاح الآن.",paid:"تمت إضافة الأصوات!",pi:"افتح التطبيق من متصفح باي."}
+};
+let L = (localStorage.getItem("l") || (navigator.language || "").slice(0,2)) === "ar" ? "ar" : "en";
+let tok = "", S = {packSize:10, packPrice:0.1}, shown = 100;
+const $ = (i) => document.getElementById(i);
+function tr(){
+  document.documentElement.lang = L; document.documentElement.dir = L === "ar" ? "rtl" : "ltr";
+  document.querySelectorAll("[data-t]").forEach(e => e.textContent = T[L][e.dataset.t]);
+  $("buy").textContent = T[L].buy.replace("{n}", S.packSize).replace("{p}", S.packPrice);
+}
+function say(k){ $("msg").textContent = T[L][k] || k; }
+async function api(p, b){
+  const r = await fetch("/api" + p, {method: b ? "POST" : "GET", headers: {"Content-Type":"application/json", Authorization:"Bearer " + tok}, body: b ? JSON.stringify(b) : undefined});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.status);
+  return j;
+}
+function render(d){
+  const to = d.score, from = shown, t0 = performance.now();
+  (function f(t){ const k = Math.min(1, (t - t0) / 700); shown = Math.round(from + (to - from) * k); $("score").textContent = shown; if (k < 1) requestAnimationFrame(f); })(t0);
+  $("score").classList.add("pop"); setTimeout(() => $("score").classList.remove("pop"), 300);
+  $("upc").textContent = d.up; $("dnc").textContent = d.down;
+  $("upbar").style.width = (d.up + d.down ? d.up / (d.up + d.down) * 100 : 50) + "%";
+  if (d.me){ S.me = d.me; $("fr").textContent = d.me.freeLeft ? "1" : "0"; $("cr").textContent = d.me.credits; $("ad").textContent = d.me.adsLeft; $("sk").textContent = d.me.streak; $("watch").disabled = d.me.adsLeft <= 0; }
+  if (d.packPrice){ S.packPrice = d.packPrice; S.packSize = d.packSize; tr(); }
+  if (d.dir) pulse(d.dir);
+}
+async function vote(dir){
+  try { const d = await api("/vote", {dir}); d.dir = dir; render(d); say(d.bonus ? "bonus" : "ok"); loadLB(); }
+  catch(e){ say(e.message === "no_votes" ? "none" : "err"); }
+}
+async function loadLB(){
+  try {
+    const rows = await (await fetch("/api/leaderboard")).json(), ol = $("lb"); ol.replaceChildren();
+    rows.forEach((r, i) => { const li = document.createElement("li"), a = document.createElement("span"), b = document.createElement("b");
+      a.textContent = (i === 0 ? "🏆 " : (i + 1) + ". ") + r.name + (r.streak >= 30 ? " 💎" : ""); b.textContent = r.votes; li.append(a, b); ol.append(li); });
+  } catch(e){}
+}
+async function watchAd(){
+  try {
+    if (!(await Pi.nativeFeaturesList()).includes("ad_network")) return say("noAd");
+    const ready = await Pi.Ads.isAdReady("rewarded");
+    if (!ready.ready){ const q = await Pi.Ads.requestAd("rewarded"); if (q.result !== "AD_LOADED") return say("noAd"); }
+    const r = await Pi.Ads.showAd("rewarded");
+    if (r.result === "AD_REWARDED"){ const d = await api("/ad", {adId: r.adId}); render(d); say("ok"); } else say("noAd");
+  } catch(e){ say("err"); }
+}
+function buy(){
+  Pi.createPayment({amount: S.packPrice, memo: "GCV vote pack", metadata: {product: "votepack"}}, {
+    onReadyForServerApproval: id => api("/pay/approve", {paymentId: id}),
+    onReadyForServerCompletion: async id => { const d = await api("/pay/complete", {paymentId: id}); render(d); say("paid"); },
+    onCancel: () => {}, onError: () => say("err")
+  });
+}
+async function login(){
+  if (!window.Pi) return say("pi");
+  Pi.init({version: "2.0", sandbox: SANDBOX});
+  const a = await Pi.authenticate(["username", "payments"], async p => {
+    try { await api("/pay/complete", {paymentId: p.identifier}); } catch(e){}
+  });
+  tok = a.accessToken; $("login").remove();
+  render(await api("/state")); loadLB();
+  setInterval(async () => { try { const d = await (await fetch("/api/index")).json(); render({...d, me: null}); } catch(e){} }, 15000);
+}
+$("loginBtn").onclick = () => login().catch(() => say("err"));
+$("vu").onclick = () => vote("up"); $("vd").onclick = () => vote("down");
+$("watch").onclick = watchAd; $("buy").onclick = buy;
+$("lang").onclick = () => { L = L === "ar" ? "en" : "ar"; localStorage.setItem("l", L); tr(); };
+tr();
+
+// ---- 3D scene ----
+const cv = $("bg"), R = new THREE.WebGLRenderer({canvas: cv, antialias: true, alpha: true});
+const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .1, 100); cam.position.z = 7;
+const core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 1), new THREE.MeshBasicMaterial({color: 0xf5c451, wireframe: true}));
+const ring = new THREE.Mesh(new THREE.TorusGeometry(2.6, .03, 16, 120), new THREE.MeshBasicMaterial({color: 0x8b5cf6}));
+const ring2 = ring.clone(); ring2.rotation.x = 1.2;
+const g = new THREE.BufferGeometry(), N = 700, pos = new Float32Array(N * 3);
+for (let i = 0; i < N * 3; i++) pos[i] = (Math.random() - .5) * 30;
+g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+const stars = new THREE.Points(g, new THREE.PointsMaterial({color: 0xffffff, size: .05}));
+const grp = new THREE.Group(); grp.add(core, ring, ring2); grp.position.y = 1.2; sc.add(grp, stars);
+let mx = 0, my = 0, boost = 0;
+addEventListener("pointermove", e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; });
+function pulse(d){ boost = 1; core.material.color.set(d === "up" ? 0x22e6a8 : 0xff4d79); setTimeout(() => core.material.color.set(0xf5c451), 900); }
+function size(){ R.setSize(innerWidth, innerHeight); R.setPixelRatio(Math.min(devicePixelRatio, 2)); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
+addEventListener("resize", size); size();
+(function loop(){
+  requestAnimationFrame(loop); boost *= .95;
+  core.rotation.y += .006 + boost * .15; core.rotation.x += .003;
+  ring.rotation.z += .004; ring2.rotation.y += .006; stars.rotation.y += .0004;
+  grp.scale.setScalar(1 + boost * .3);
+  grp.rotation.y += (mx * .8 - grp.rotation.y) * .03; grp.rotation.x += (my * .5 - grp.rotation.x) * .03;
+  R.render(sc, cam);
+})();
+</script>
+</body>
+</html>
