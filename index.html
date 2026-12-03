@@ -139,11 +139,7 @@ async function login(){
   const inc = p => { pend = p; };
   let a;
   try { a = await wait(Pi.authenticate(["username", "payments"], inc), 30000); }
-  catch(e){
-    if (e && /timeout/.test(e.message)) return err(e.message);
-    try { a = await wait(Pi.authenticate(["username"], inc), 30000); }
-    catch(e2){ return err("auth: " + ((e2 && e2.message) || e2) + " | sandbox=" + SANDBOX + " | " + location.origin + " | framed=" + (window.self !== window.top)); }
-  }
+  catch(e){ return err("auth: " + ((e && e.message) || JSON.stringify(e)) + " | sandbox=" + SANDBOX + " | " + location.origin + " | framed=" + (window.self !== window.top)); }
   tok = a.accessToken; $("login").remove();
   if (pend){ try { await api("/pay/complete", {paymentId: pend.identifier}); } catch(e){} }
   try { render(await api("/state")); } catch(e){ say("err"); }
