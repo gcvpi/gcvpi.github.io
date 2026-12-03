@@ -140,9 +140,9 @@ async function login(){
   let a;
   try { a = await wait(Pi.authenticate(["username", "payments"], inc), 30000); }
   catch(e){ return err("auth: " + ((e && e.message) || JSON.stringify(e)) + " | sandbox=" + SANDBOX + " | " + location.origin + " | framed=" + (window.self !== window.top)); }
-  tok = a.accessToken; $("login").remove();
+  tok = a.accessToken; $("login").style.display = "none"; $("login").remove();
   if (pend){ try { await api("/pay/complete", {paymentId: pend.identifier}); } catch(e){} }
-  try { render(await api("/state")); } catch(e){ say("err"); }
+  try { render(await api("/state")); } catch(e){ say("state: " + e.message); }
   loadLB();
   setInterval(async () => { try { const d = await (await fetch("/api/index")).json(); render({...d, me: null}); } catch(e){} }, 15000);
 }
