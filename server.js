@@ -1,4 +1,4 @@
-// GCV - server.js
+// Vote - server.js
 // ENV on Render: PI_API_KEY, FIREBASE_SERVICE_ACCOUNT (JSON string),
 // CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET,
 // optional: VOTE_PACK_PRICE (default 0.1), VOTE_PACK_SIZE (default 10), MAX_ADS_PER_DAY (default 5)
@@ -212,7 +212,7 @@ app.post("/api/pay/complete", auth, wrap(async (req, res) => {
 app.post("/api/upload-sign", auth, wrap(async (req, res) => {
   if (!process.env.CLOUDINARY_API_SECRET) throw bad(501, "cloudinary_off");
   const timestamp = Math.round(Date.now() / 1000);
-  const folder = "gcv/" + req.user.uid;
+  const folder = "vote/" + req.user.uid;
   const signature = cloudinary.utils.api_sign_request({ timestamp, folder }, process.env.CLOUDINARY_API_SECRET);
   res.json({ timestamp, folder, signature, apiKey: process.env.CLOUDINARY_API_KEY, cloudName: process.env.CLOUDINARY_CLOUD_NAME });
 }));
@@ -220,4 +220,4 @@ app.post("/api/upload-sign", auth, wrap(async (req, res) => {
 app.get("/health", (req, res) => res.send("ok"));
 app.get("/", (req, res) => { res.set("Cache-Control", "no-store"); res.sendFile(path.join(__dirname, "index.html")); });
 app.get("/validation-key.txt", (req, res) => res.type("text").send(process.env.PI_VALIDATION_KEY || ""));
-app.listen(process.env.PORT || 3000, () => console.log("GCV running"));
+app.listen(process.env.PORT || 3000, () => console.log("Vote running"));
