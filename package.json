@@ -1,5 +1,5 @@
 {
-  "name": "gcv-pi-app",
+  "name": "vote-pi-app",
   "version": "1.0.0",
   "main": "server.js",
   "private": true,
