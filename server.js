@@ -92,7 +92,12 @@ app.get("/api/index", wrap(async (req, res) => {
 }));
 
 app.get("/api/state", auth, wrap(async (req, res) => {
-  const [i, u] = await Promise.all([db.doc("meta/index").get(), db.doc("users/" + req.user.uid).get()]);
+  const uref = db.doc("users/" + req.user.uid);
+  const [i, u] = await Promise.all([db.doc("meta/index").get(), uref.get()]);
+  // register the user in Firestore at first login, update name/lastLogin afterwards
+  const now = admin.firestore.FieldValue.serverTimestamp();
+  if (!u.exists) await uref.set({ name: req.user.username, credits: 0, votes: 0, createdAt: now, lastLogin: now });
+  else await uref.set({ name: req.user.username, lastLogin: now }, { merge: true });
   res.json({ ...idxData(i), me: view(u.exists ? u.data() : null, today()), user: req.user.username, packPrice: PRICE, packSize: PACK });
 }));
 
@@ -133,7 +138,7 @@ app.post("/api/vote", auth, wrap(async (req, res) => {
 const lb = { t: 0, d: [] };
 app.get("/api/leaderboard", wrap(async (req, res) => {
   if (Date.now() - lb.t > 30_000) {
-    const q = await db.collection("users").orderBy("votes", "desc").limit(10).get();
+    const q = await db.collection("users").where("votes", ">", 0).orderBy("votes", "desc").limit(10).get();
     lb.d = q.docs.map((d) => ({ name: String(d.data().name || "Pioneer").slice(0, 30), votes: d.data().votes || 0, streak: d.data().best || 0 }));
     lb.t = Date.now();
   }
@@ -213,6 +218,6 @@ app.post("/api/upload-sign", auth, wrap(async (req, res) => {
 }));
 
 app.get("/health", (req, res) => res.send("ok"));
-app.get("/", (req, res) => res.sendFile(path.join(__dirname, "index.html")));
+app.get("/", (req, res) => { res.set("Cache-Control", "no-store"); res.sendFile(path.join(__dirname, "index.html")); });
 app.get("/validation-key.txt", (req, res) => res.type("text").send(process.env.PI_VALIDATION_KEY || ""));
 app.listen(process.env.PORT || 3000, () => console.log("GCV running"));
