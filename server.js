@@ -11,11 +11,14 @@ const path = require("path");
 
 admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
 const db = admin.firestore();
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-});
+// Cloudinary is optional (only used by /api/upload-sign)
+if (process.env.CLOUDINARY_API_SECRET) {
+  cloudinary.config({
+    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+    api_key: process.env.CLOUDINARY_API_KEY,
+    api_secret: process.env.CLOUDINARY_API_SECRET,
+  });
+}
 
 const PI = "https://api.minepi.com/v2";
 const KEY = process.env.PI_API_KEY;
@@ -202,12 +205,14 @@ app.post("/api/pay/complete", auth, wrap(async (req, res) => {
 
 // ---- Cloudinary signed upload (avatars) ----
 app.post("/api/upload-sign", auth, wrap(async (req, res) => {
+  if (!process.env.CLOUDINARY_API_SECRET) throw bad(501, "cloudinary_off");
   const timestamp = Math.round(Date.now() / 1000);
   const folder = "gcv/" + req.user.uid;
   const signature = cloudinary.utils.api_sign_request({ timestamp, folder }, process.env.CLOUDINARY_API_SECRET);
   res.json({ timestamp, folder, signature, apiKey: process.env.CLOUDINARY_API_KEY, cloudName: process.env.CLOUDINARY_CLOUD_NAME });
 }));
 
+app.get("/health", (req, res) => res.send("ok"));
 app.get("/", (req, res) => res.sendFile(path.join(__dirname, "index.html")));
 app.get("/validation-key.txt", (req, res) => res.type("text").send(process.env.PI_VALIDATION_KEY || ""));
 app.listen(process.env.PORT || 3000, () => console.log("GCV running"));
